@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Vaste</title>
+<meta name="claude:search" content="Vaste, un jeu de conduite 3D en monde ouvert, en français : ville, désert, montagnes enneigées, jungle, plages et fonds marins. On conduit voitures, motos, avions, hélicoptères et bateaux, on participe à des courses et on invoque de nouveaux véhicules au garage. Commandes tactiles à l’horizontale, clavier ou manette. Rendu réaliste, interface sobre. Autres noms : jeu de voiture, open world, simulation de conduite, course automobile.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vaste">
+<meta name="theme-color" content="#05070c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone180.png">
+<link rel="icon" href="icone192.png">
+<style>
+html, body { margin: 0; height: 100%; background: #05070c; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font: 400 16px/1.4 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #fff; }
+#canvas { position: fixed; left: 0; top: 0; display: block; outline: none; touch-action: none; }
+#accueil { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(#0b1220, #05070c 70%); transition: opacity .6s; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#accueil.fini { opacity: 0; pointer-events: none; }
+h1 { margin: 0; font-weight: 300; font-size: clamp(40px, 11vw, 92px); letter-spacing: .28em; text-indent: .28em; }
+#barre { position: relative; width: min(320px, 62vw); height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; }
+#barre i { display: block; height: 100%; width: 100%; border-radius: 2px; background: #0a84ff; transform: translateX(-100%); transition: transform .25s; }
+#barre.prepare i { width: 35%; transition: none; animation: va 1.3s ease-in-out infinite alternate; }
+@keyframes va { from { transform: translateX(0); } to { transform: translateX(186%); } }
+#etat { min-height: 1.4em; color: rgba(255,255,255,.72); text-align: center; max-width: 80vw; }
+#accueil button { margin-top: 10px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 14px; background: #0a84ff; color: #fff; font-size: 17px; font-weight: 600; font-family: inherit; cursor: pointer; }
+#accueil button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#detail { font-size: 13px; color: rgba(255,255,255,.5); text-align: center; max-width: 84vw; user-select: text; -webkit-user-select: text; }
+#tourner { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; background: rgba(5,7,12,.94); font-size: 20px; padding: 32px; z-index: 5; }
+@media (orientation: portrait) and (pointer: coarse) { #tourner { display: flex; } }
+#bords { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
+<div id="accueil"><h1>VASTE</h1><div id="barre"><i></i></div><div id="etat" role="status">Chargement…</div><div id="detail"></div></div>
+<div id="tourner">Tourne ton téléphone à l’horizontale pour jouer.</div>
+<div id="bords"></div>
+<script src="index.js"></script>
+<script>
+{
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":190112228,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, FILS = false;
+const MORCEAUX = {"wasm":[["d/8270b86b618c.bin",7117919,25165824],["d/ebe6686e1d9a.bin",2419339,6846591]],"pck":[["d/c4d5032494c4.bin",20721788,25165824],["d/3ff324b34adc.bin",11599522,25165824],["d/25ded2465d64.bin",17680143,25165824],["d/3cc24be8192d.bin",16129047,25165824],["d/02c67629ac51.bin",22571717,25165824],["d/5bc9d2ce67e1.bin",23455613,25165824],["d/0fb0ccc82cd8.bin",24364585,25165824],["d/a3c29d548c37.bin",13676825,13951460]],"pc":[["d/6594f0fed006.bin",20522071,25165824],["d/9914293608d8.bin",11205598,25165824],["d/3a54b82793a9.bin",17905638,25165824],["d/142b1bd53fc9.bin",16120245,25165824],["d/02c67629ac51.bin",22571717,25165824],["d/5bc9d2ce67e1.bin",23455613,25165824],["d/0fb0ccc82cd8.bin",24364585,25165824],["d/6bb3f307d1d8.bin",13676821,13951460]]}; // rempli par tools/paquet_web.py : { wasm: [[fichier, octets reçus, octets réels]…], pck: […], pc: […] }
+const $ = i => document.getElementById(i), acc = $('accueil'), barre = $('barre'), jauge = barre.firstChild, etat = $('etat'), cv = $('canvas');
+const tel = matchMedia('(pointer: coarse)').matches, local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), Q = new URLSearchParams(location.search);
+for (const e of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(e, v => v.preventDefault(), { passive: false });
+
+// Taille de l’image : au plus deux points par pixel sur téléphone, ce qui suffit à cette distance et soulage beaucoup la puce graphique.
+function taille() {
+	const s = getComputedStyle($('bords')), haut = window.top === window ? 0 : parseFloat(s.paddingTop) || 0; // dans une application qui pose une barre en haut, on se place dessous
+	const l = innerWidth, h = Math.max(innerHeight - haut, 1), d = Math.min(devicePixelRatio || 1, tel ? +(Q.get('dpr') || 2) : 2), w = Math.round(l * d), k = Math.round(h * d);
+	if (cv.width !== w || cv.height !== k) { cv.width = w; cv.height = k; }
+	cv.style.width = l + 'px'; cv.style.height = h + 'px'; cv.style.top = haut + 'px';
+}
+// À chaque image, le moteur demande à la puce graphique si la découpe est active, et la réponse bloque le jeu jusqu’à la fin des dessins. La page s’en souvient à sa place.
+const contexte = cv.getContext; cv.getContext = function (...a) { const g = contexte.apply(this, a); if (g && !g.memoire) { let d = false; const oui = g.enable, non = g.disable, lit = g.getParameter, D = g.SCISSOR_TEST; g.memoire = true; g.enable = c => { if (c === D) d = true; oui.call(g, c); }; g.disable = c => { if (c === D) d = false; non.call(g, c); }; g.getParameter = c => c === D ? d : lit.call(g, c); } return g; };
+taille(); addEventListener('resize', taille); addEventListener('orientationchange', () => { for (const t of [80, 300, 700, 1500]) setTimeout(taille, t); }); window.visualViewport?.addEventListener('resize', taille);
+
+function echec(m, e) { acc.classList.remove('fini'); if (!acc.isConnected) document.body.append(acc); etat.textContent = m; $('detail').textContent = e ? String(e.message || e).slice(0, 200) : ''; barre.style.visibility = 'hidden'; }
+function avance(a, b) { jauge.style.transform = `translateX(${Math.min(a / b, 1) * 100 - 100}%)`; etat.textContent = `Chargement… ${Math.round(a / 1e6)} sur ${Math.round(b / 1e6)} Mo`; }
+cv.addEventListener('webglcontextlost', () => echec('Le téléphone a repris la mémoire du jeu. Ferme les autres applications, puis recharge la page.'));
+
+// Réserve locale : les morceaux déjà reçus sont gardés, le deuxième lancement ne télécharge plus rien.
+const base = new Promise(r => { try { const q = indexedDB.open('vaste-donnees', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => r(q.result); q.onerror = q.onblocked = () => r(null); setTimeout(() => r(null), 3000); } catch { r(null); } });
+const demande = (mode, f) => base.then(b => b && new Promise(r => { try { const t = b.transaction('m', mode), q = f(t.objectStore('m')); q.onsuccess = () => r(q.result); q.onerror = t.onabort = () => r(undefined); } catch { r(undefined); } }));
+
+async function morceau([nom, z], recu) {
+	const garde = await demande('readonly', s => s.get(nom)); if (garde?.byteLength === z) { recu(z); return garde; }
+	for (let essai = 0; ; essai++) { let n = 0; try {
+		const r = await fetch(nom); if (!r.ok) throw new Error(`${nom} : ${r.status}`); const l = r.body.getReader(), b = new Uint8Array(z);
+		for (;;) { const { done, value } = await l.read(); if (done) break; if (n + value.length > z) throw new Error(nom + ' : taille inattendue'); b.set(value, n); n += value.length; recu(value.length); }
+		if (n !== z) throw new Error(nom + ' : reçu en partie'); demande('readwrite', s => s.put(b.buffer, nom)); return b.buffer;
+	} catch (e) { recu(-n); if (essai >= 3) throw e; await new Promise(r => setTimeout(r, 800 * (essai + 1))); } }
+}
+async function assemble(liste, recu) { // trois morceaux à la fois, décompressés puis posés à leur place
+	const total = liste.reduce((a, m) => a + m[2], 0), b = new Uint8Array(total); let k = 0; const place = []; liste.reduce((a, m) => (place.push(a), a + m[2]), 0);
+	await Promise.all([0, 1, 2].map(async () => { while (k < liste.length) { const i = k++, z = await morceau(liste[i], recu); const l = new Response(z).body.pipeThrough(new DecompressionStream('gzip')).getReader(); let p = place[i]; for (;;) { const { done, value } = await l.read(); if (done) break; b.set(value, p); p += value.length; } } }));
+	return b.buffer;
+}
+// Les données existent avec deux sortes de textures : ASTC (iPhone, téléphones, Mac récents) et S3TC (ordinateurs). Avec la mauvaise sorte, le navigateur convertit chaque image une par une, très lentement.
+const lit = n => { try { return !!document.createElement('canvas').getContext('webgl2').getExtension(n); } catch { return false; } };
+// Sous Windows, le navigateur met plusieurs minutes à préparer les effets visuels : on prévient avant de télécharger quoi que ce soit.
+const previent = () => new Promise(r => { barre.style.visibility = 'hidden'; etat.textContent = 'Cette page est faite pour iPhone.'; $('detail').textContent = 'Sur ordinateur, la version PC est plus belle et démarre tout de suite. Ici, la préparation peut durer dix minutes.';
+	const b = document.createElement('button'); b.textContent = 'Continuer ici'; acc.append(b); b.onclick = () => { b.remove(); barre.style.visibility = ''; $('detail').textContent = ''; r(); }; });
+// Appelées par le jeu pendant sa préparation (main.gd)
+window.vasteProgres = k => { barre.classList.remove('prepare'); jauge.style.transform = `translateX(${k * 100 - 100}%)`; etat.textContent = `Préparation du monde… ${Math.round(k * 100)} %`; };
+window.vasteFini = () => { acc.classList.add('fini'); setTimeout(() => acc.classList.contains('fini') && acc.remove(), 900); window.vastePret = true; cv.focus(); };
+async function lance() {
+	const manque = Engine.getMissingFeatures({ threads: FILS }).filter(m => !/secure context/i.test(m)); // pas de fils d’exécution : une adresse locale en http suffit
+	if (manque.length || typeof DecompressionStream === 'undefined') return echec('Ce navigateur est trop ancien pour le jeu. Mets iOS à jour, puis recharge la page.', manque.join(', '));
+	CONFIG.canvasResizePolicy = 0; CONFIG.canvas = cv; const moteur = new Engine(CONFIG), exe = CONFIG.executable, args = ['--main-pack', exe + '.pck']; let pck, ordi = false;
+	if (MORCEAUX) {
+		ordi = !!MORCEAUX.pc && !tel && !lit('WEBGL_compressed_texture_astc') && lit('WEBGL_compressed_texture_s3tc'); if (ordi && !(local && Q.has('essai'))) await previent(); const DONNEES = ordi ? MORCEAUX.pc : MORCEAUX.pck, T = [...MORCEAUX.wasm, ...DONNEES], b = T.reduce((a, m) => a + m[1], 0); let a = 0; const recu = n => avance(a += n, b); avance(0, b);
+		const wasm = await assemble(MORCEAUX.wasm, recu); pck = await assemble(DONNEES, recu);
+		const f = window.fetch; window.fetch = (u, ...r) => String(u).endsWith('.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f(u, ...r);
+		demande('readwrite', s => { const noms = new Set(T.map(m => m[0])), q = s.getAllKeys(); q.addEventListener('success', () => { for (const c of q.result) if (!noms.has(c)) s.delete(c); }); return q; });
+	} else { const r = await fetch(exe + '.pck'); pck = await r.arrayBuffer(); }
+	etat.textContent = 'Préparation du monde…'; barre.classList.add('prepare'); if (ordi) $('detail').textContent = 'Sur ordinateur, compte jusqu’à dix minutes.';
+	await moteur.init(exe); await moteur.preloadFile(pck, exe + '.pck'); pck = null;
+	if (local && Q.has('essai')) args.push('--', '--jeu=pont', '--neuf', ...(Q.get('essai') ? Q.get('essai').split(',') : []));
+	await new Promise(r => setTimeout(r, 60)); await moteur.start({ args });
+}
+lance().catch(e => { console.error(e); echec('Le jeu n’a pas pu démarrer. Ferme les autres onglets, puis recharge la page.', e); });
+addEventListener('pointerdown', () => { try { navigator.wakeLock?.request('screen').catch(() => { }); } catch { } }, { once: true }); // l’écran ne s’éteint pas pendant qu’on conduit
+}
+</script>
+</body>
+</html>
+
